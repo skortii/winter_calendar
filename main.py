@@ -17,6 +17,7 @@ async def main(page: ft.Page):
     current_month = now.month
     months_ru = ["", "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"]
     total_sober_text = ft.Text(size=38, weight=ft.FontWeight.BOLD, color=ft.Colors.GREEN_800)
+    total_all_spent_text = ft.Text(size=14, weight=ft.FontWeight.W_600, color=ft.Colors.BLUE_GREY_800)
     month_stats_sober = ft.Text(size=13, weight=ft.FontWeight.W_600, color=ft.Colors.GREEN_900)
     month_stats_cans = ft.Text(size=13, weight=ft.FontWeight.W_600, color=ft.Colors.DEEP_ORANGE_800)
     month_spent_formula = ft.Text(size=12, weight=ft.FontWeight.W_600)
@@ -66,6 +67,8 @@ async def main(page: ft.Page):
     def update_ui():
         total_sober = sum(1 for v in records.values() if v == 0)
         total_sober_text.value = f"{total_sober} дн."
+        all_time_cans = sum(v for v in records.values() if v > 0)
+        total_all_spent_text.value = f"Всего потрачено: {CAN_PRICE * all_time_cans} руб"
         prefix = f"{current_year}-{current_month:02d}-"
         m_sober = sum(1 for k, v in records.items() if k.startswith(prefix) and v == 0)
         m_cans = sum(v for k, v in records.items() if k.startswith(prefix) and v > 0)
@@ -128,7 +131,7 @@ async def main(page: ft.Page):
         update_ui()
     top_bar = ft.Row([ft.Container(expand=True), ft.Container(content=ft.Column([ft.Text("За этот месяц:", size=11, weight=ft.FontWeight.W_600, color=ft.Colors.BLUE_GREY_800), month_stats_sober, month_stats_cans, ft.Divider(height=4, color=ft.Colors.with_opacity(0.5, ft.Colors.WHITE)), month_spent_formula, month_spent_status], spacing=2, horizontal_alignment=ft.CrossAxisAlignment.END), padding=10, bgcolor=ft.Colors.with_opacity(0.68, ft.Colors.WHITE), border=ft.Border.all(1.2, ft.Colors.WHITE), border_radius=16)])
     nav_row = ft.Row([ft.IconButton(ft.Icons.ARROW_BACK_IOS, on_click=prev_month, icon_color=ft.Colors.BLUE_GREY_900), month_label, ft.IconButton(ft.Icons.ARROW_FORWARD_IOS, on_click=next_month, icon_color=ft.Colors.BLUE_GREY_900)], alignment=ft.MainAxisAlignment.CENTER)
-    glass_card = ft.Container(padding=12, border_radius=22, bgcolor=ft.Colors.with_opacity(0.65, ft.Colors.WHITE), border=ft.Border.all(1.5, ft.Colors.WHITE), content=ft.Column([ft.Text("Всего дней без алкоголя:", size=15, weight=ft.FontWeight.W_600, color=ft.Colors.BLUE_GREY_900), total_sober_text, ft.Button("Сегодня не пила (0)", icon=ft.Icons.CHECK_CIRCLE, bgcolor=ft.Colors.GREEN_600, color=ft.Colors.WHITE, on_click=mark_today_sober), ft.Divider(height=10, color=ft.Colors.with_opacity(0.5, ft.Colors.WHITE)), nav_row, calendar_grid], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=6))
+    glass_card = ft.Container(padding=12, border_radius=22, bgcolor=ft.Colors.with_opacity(0.65, ft.Colors.WHITE), border=ft.Border.all(1.5, ft.Colors.WHITE), content=ft.Column([ft.Text("Всего дней без алкоголя:", size=15, weight=ft.FontWeight.W_600, color=ft.Colors.BLUE_GREY_900), total_sober_text, total_all_spent_text, ft.Button("Сегодня не пила (0)", icon=ft.Icons.CHECK_CIRCLE, bgcolor=ft.Colors.GREEN_600, color=ft.Colors.WHITE, on_click=mark_today_sober), ft.Divider(height=10, color=ft.Colors.with_opacity(0.5, ft.Colors.WHITE)), nav_row, calendar_grid], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=6))
     main_content = ft.Container(padding=10, expand=True, content=ft.Column([top_bar, glass_card], horizontal_alignment=ft.CrossAxisAlignment.CENTER, scroll=ft.ScrollMode.AUTO))
     img_file = [f for f in os.listdir(BASE_DIR) if f.startswith("bg")][0]
     winter_bg = ft.Container(expand=True, image=ft.DecorationImage(src=f"/{img_file}", fit=ft.BoxFit.COVER))
