@@ -1,29 +1,18 @@
 import flet as ft
 import calendar
-import json
 import os
 import random
 import asyncio
 import base64
 from datetime import datetime
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_FILE = os.path.join(BASE_DIR, "data.json")
 CAN_PRICE = 150
-def load_data():
-    if os.path.exists(DATA_FILE):
-        with open(DATA_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            if isinstance(data, dict):
-                return data
-    return {}
-def save_data(data):
-    with open(DATA_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False)
 def main(page: ft.Page):
     page.title = "Зимний календарь"
     page.theme_mode = ft.ThemeMode.LIGHT
     page.padding = 0
-    records = load_data()
+    saved = page.client_storage.get("mama_calendar")
+    records = saved if isinstance(saved, dict) else {}
     now = datetime.now()
     current_year = now.year
     current_month = now.month
@@ -43,7 +32,7 @@ def main(page: ft.Page):
                 records.pop(selected_date, None)
             else:
                 records[selected_date] = int(cans_count)
-            save_data(records)
+            page.client_storage.set("mama_calendar", records)
             dialog.open = False
             update_ui()
     def save_custom(e):
@@ -75,7 +64,7 @@ def main(page: ft.Page):
         dialog.title = ft.Text(f"{day_num} {months_ru[current_month].lower()}")
         dialog.open = True
         page.update()
-        def update_ui():
+    def update_ui():
         total_sober = sum(1 for v in records.values() if v == 0)
         total_sober_text.value = f"{total_sober} дн."
         prefix = f"{current_year}-{current_month:02d}-"
@@ -124,7 +113,7 @@ def main(page: ft.Page):
         page.update()
     def mark_today_sober(e):
         records[datetime.now().strftime("%Y-%m-%d")] = 0
-        save_data(records)
+        page.client_storage.set("mama_calendar", records)
         update_ui()
     def prev_month(e):
         nonlocal current_month, current_year
