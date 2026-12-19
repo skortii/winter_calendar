@@ -1,5 +1,6 @@
 import flet as ft
 import calendar
+import json
 import os
 import random
 import asyncio
@@ -7,12 +8,13 @@ import base64
 from datetime import datetime
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CAN_PRICE = 150
-def main(page: ft.Page):
+async def main(page: ft.Page):
     page.title = "Зимний календарь"
     page.theme_mode = ft.ThemeMode.LIGHT
     page.padding = 0
-    saved = page.client_storage.get("mama_calendar")
-    records = saved if isinstance(saved, dict) else {}
+    prefs = ft.SharedPreferences()
+    raw_saved = await prefs.get("mama_calendar")
+    records = json.loads(raw_saved) if raw_saved else {}
     now = datetime.now()
     current_year = now.year
     current_month = now.month
@@ -26,34 +28,34 @@ def main(page: ft.Page):
     calendar_grid = ft.Column(spacing=8, horizontal_alignment=ft.CrossAxisAlignment.CENTER)
     selected_date = None
     custom_input = ft.TextField(label="Другое число банок", keyboard_type=ft.KeyboardType.NUMBER, width=200)
-    def set_day_value(cans_count):
+    async def set_day_value(cans_count):
         if selected_date:
             if cans_count is None:
                 records.pop(selected_date, None)
             else:
                 records[selected_date] = int(cans_count)
-            page.client_storage.set("mama_calendar", records)
+            await prefs.set("mama_calendar", json.dumps(records, ensure_ascii=False))
             dialog.open = False
             update_ui()
-    def save_custom(e):
+    async def save_custom(e):
         if custom_input.value and custom_input.value.isdigit():
-            set_day_value(int(custom_input.value))
+            await set_day_value(int(custom_input.value))
             custom_input.value = ""
     dialog = ft.AlertDialog(
         title=ft.Text("Отметить день"),
         content=ft.Column([
             ft.Text("Выберите результат за день:", size=14),
-            ft.Button("Не пила (0 банок)", icon=ft.Icons.CHECK_CIRCLE, bgcolor=ft.Colors.GREEN_600, color=ft.Colors.WHITE, width=220, on_click=lambda e: set_day_value(0)),
+            ft.Button("Не пила (0 банок)", icon=ft.Icons.CHECK_CIRCLE, bgcolor=ft.Colors.GREEN_600, color=ft.Colors.WHITE, width=220, on_click=lambda e: page.run_task(set_day_value, 0)),
             ft.Divider(height=10),
             ft.Text("Или сколько банок было:", size=13, color=ft.Colors.GREY_700),
             ft.Row([
-                ft.Button("1", on_click=lambda e: set_day_value(1), width=48),
-                ft.Button("2", on_click=lambda e: set_day_value(2), width=48),
-                ft.Button("3", on_click=lambda e: set_day_value(3), width=48),
-                ft.Button("4", on_click=lambda e: set_day_value(4), width=48),
+                ft.Button("1", on_click=lambda e: page.run_task(set_day_value, 1), width=48),
+                ft.Button("2", on_click=lambda e: page.run_task(set_day_value, 2), width=48),
+                ft.Button("3", on_click=lambda e: page.run_task(set_day_value, 3), width=48),
+                ft.Button("4", on_click=lambda e: page.run_task(set_day_value, 4), width=48),
             ], alignment=ft.MainAxisAlignment.CENTER),
             ft.Row([custom_input, ft.IconButton(ft.Icons.CHECK, icon_color=ft.Colors.GREEN_700, on_click=save_custom)], alignment=ft.MainAxisAlignment.CENTER),
-            ft.TextButton("Очистить отметку", on_click=lambda e: set_day_value(None))
+            ft.TextButton("Очистить отметку", on_click=lambda e: page.run_task(set_day_value, None))
         ], tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=10)
     )
     page.overlay.append(dialog)
@@ -111,9 +113,9 @@ def main(page: ft.Page):
                     row_controls.append(btn)
             calendar_grid.controls.append(ft.Row(row_controls, alignment=ft.MainAxisAlignment.CENTER, spacing=4))
         page.update()
-    def mark_today_sober(e):
+    async def mark_today_sober(e):
         records[datetime.now().strftime("%Y-%m-%d")] = 0
-        page.client_storage.set("mama_calendar", records)
+        await prefs.set("mama_calendar", json.dumps(records, ensure_ascii=False))
         update_ui()
     def prev_month(e):
         nonlocal current_month, current_year
