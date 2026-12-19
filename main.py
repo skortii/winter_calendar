@@ -4,7 +4,6 @@ import json
 import os
 import random
 import asyncio
-import base64
 from datetime import datetime
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CAN_PRICE = 150
@@ -25,7 +24,7 @@ async def main(page: ft.Page):
     month_spent_formula = ft.Text(size=12, weight=ft.FontWeight.W_600)
     month_spent_status = ft.Text(size=13, weight=ft.FontWeight.BOLD)
     month_label = ft.Text(size=20, weight=ft.FontWeight.W_700, color=ft.Colors.BLUE_GREY_900)
-    calendar_grid = ft.Column(spacing=8, horizontal_alignment=ft.CrossAxisAlignment.CENTER)
+    calendar_grid = ft.Column(spacing=6, horizontal_alignment=ft.CrossAxisAlignment.CENTER)
     selected_date = None
     custom_input = ft.TextField(label="Другое число банок", keyboard_type=ft.KeyboardType.NUMBER, width=200)
     async def set_day_value(cans_count):
@@ -34,9 +33,9 @@ async def main(page: ft.Page):
                 records.pop(selected_date, None)
             else:
                 records[selected_date] = int(cans_count)
-            await prefs.set("mama_calendar", json.dumps(records, ensure_ascii=False))
             dialog.open = False
             update_ui()
+            await prefs.set("mama_calendar", json.dumps(records, ensure_ascii=False))
     async def save_custom(e):
         if custom_input.value and custom_input.value.isdigit():
             await set_day_value(int(custom_input.value))
@@ -103,20 +102,20 @@ async def main(page: ft.Page):
                     date_str = f"{current_year}-{current_month:02d}-{day:02d}"
                     val = records.get(date_str, None)
                     if val is None:
-                        bg, txt_color, sub_text = ft.Colors.with_opacity(0.45, ft.Colors.WHITE), ft.Colors.BLUE_GREY_900, ""
+                        bg, txt_color, sub_text = ft.Colors.with_opacity(0.65, ft.Colors.WHITE), ft.Colors.BLUE_GREY_900, ""
                     elif val == 0:
-                        bg, txt_color, sub_text = ft.Colors.with_opacity(0.85, ft.Colors.GREEN_600), ft.Colors.WHITE, "✓"
+                        bg, txt_color, sub_text = ft.Colors.with_opacity(0.9, ft.Colors.GREEN_600), ft.Colors.WHITE, "✓"
                     else:
-                        bg, txt_color, sub_text = ft.Colors.with_opacity(0.85, ft.Colors.DEEP_ORANGE_500), ft.Colors.WHITE, f"{val} б."
+                        bg, txt_color, sub_text = ft.Colors.with_opacity(0.9, ft.Colors.DEEP_ORANGE_500), ft.Colors.WHITE, f"{val} б."
                     cell_content = ft.Column([ft.Text(str(day), size=13, color=txt_color, weight=ft.FontWeight.BOLD), ft.Text(sub_text, size=9, color=txt_color) if sub_text else ft.Container(height=0)], alignment=ft.MainAxisAlignment.CENTER, horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=0)
-                    btn = ft.Container(content=cell_content, width=35, height=42, bgcolor=bg, border=ft.Border.all(1, ft.Colors.with_opacity(0.5, ft.Colors.WHITE)), border_radius=10, alignment=ft.Alignment.CENTER, animate=ft.Animation(250, ft.AnimationCurve.EASE_OUT), on_click=lambda e, d=date_str, dn=day: open_day_dialog(d, dn), ink=True)
+                    btn = ft.Container(content=cell_content, width=35, height=42, bgcolor=bg, border=ft.Border.all(1, ft.Colors.with_opacity(0.7, ft.Colors.WHITE)), border_radius=10, alignment=ft.Alignment.CENTER, on_click=lambda e, d=date_str, dn=day: open_day_dialog(d, dn))
                     row_controls.append(btn)
             calendar_grid.controls.append(ft.Row(row_controls, alignment=ft.MainAxisAlignment.CENTER, spacing=4))
         page.update()
     async def mark_today_sober(e):
         records[datetime.now().strftime("%Y-%m-%d")] = 0
-        await prefs.set("mama_calendar", json.dumps(records, ensure_ascii=False))
         update_ui()
+        await prefs.set("mama_calendar", json.dumps(records, ensure_ascii=False))
     def prev_month(e):
         nonlocal current_month, current_year
         current_month -= 1
@@ -131,9 +130,9 @@ async def main(page: ft.Page):
         update_ui()
     snowflakes = []
     snow_layer = ft.Stack(expand=True)
-    for _ in range(35):
-        flake = ft.Text(random.choice(["❄", "❅", "❆", "•"]), size=random.randint(10, 20), color=ft.Colors.with_opacity(random.uniform(0.6, 0.95), ft.Colors.WHITE), left=random.randint(0, 500), top=random.randint(-50, 900))
-        snowflakes.append({"control": flake, "speed": random.uniform(1.2, 3.0), "drift": random.uniform(-0.5, 0.5)})
+    for _ in range(18):
+        flake = ft.Text(random.choice(["❄", "❅", "❆"]), size=random.randint(12, 20), color=ft.Colors.with_opacity(random.uniform(0.65, 0.95), ft.Colors.WHITE), left=random.randint(0, 420), top=random.randint(-50, 850))
+        snowflakes.append({"control": flake, "speed": random.uniform(4.0, 8.0), "drift": random.uniform(-1.5, 1.5)})
         snow_layer.controls.append(flake)
     async def animate_snow():
         while True:
@@ -141,22 +140,21 @@ async def main(page: ft.Page):
                 flake = item["control"]
                 flake.top += item["speed"]
                 flake.left += item["drift"]
-                if flake.top > 950:
-                    flake.top, flake.left = -20, random.randint(0, 500)
+                if flake.top > 880:
+                    flake.top, flake.left = -20, random.randint(0, 420)
             try:
                 snow_layer.update()
             except Exception:
                 break
-            await asyncio.sleep(0.03)
-    top_bar = ft.Row([ft.Container(expand=True), ft.Container(content=ft.Column([ft.Text("За этот месяц:", size=11, weight=ft.FontWeight.W_600, color=ft.Colors.BLUE_GREY_800), month_stats_sober, month_stats_cans, ft.Divider(height=4, color=ft.Colors.with_opacity(0.4, ft.Colors.WHITE)), month_spent_formula, month_spent_status], spacing=2, horizontal_alignment=ft.CrossAxisAlignment.END), padding=10, bgcolor=ft.Colors.with_opacity(0.35, ft.Colors.WHITE), blur=ft.Blur(15, 15, ft.BlurTileMode.CLAMP), border=ft.Border.all(1.2, ft.Colors.with_opacity(0.65, ft.Colors.WHITE)), border_radius=16)])
+            await asyncio.sleep(0.15)
+    top_bar = ft.Row([ft.Container(expand=True), ft.Container(content=ft.Column([ft.Text("За этот месяц:", size=11, weight=ft.FontWeight.W_600, color=ft.Colors.BLUE_GREY_800), month_stats_sober, month_stats_cans, ft.Divider(height=4, color=ft.Colors.with_opacity(0.5, ft.Colors.WHITE)), month_spent_formula, month_spent_status], spacing=2, horizontal_alignment=ft.CrossAxisAlignment.END), padding=10, bgcolor=ft.Colors.with_opacity(0.65, ft.Colors.WHITE), border=ft.Border.all(1.2, ft.Colors.WHITE), border_radius=16)])
     nav_row = ft.Row([ft.IconButton(ft.Icons.ARROW_BACK_IOS, on_click=prev_month, icon_color=ft.Colors.BLUE_GREY_900), month_label, ft.IconButton(ft.Icons.ARROW_FORWARD_IOS, on_click=next_month, icon_color=ft.Colors.BLUE_GREY_900)], alignment=ft.MainAxisAlignment.CENTER)
-    glass_card = ft.Container(padding=12, border_radius=22, bgcolor=ft.Colors.with_opacity(0.32, ft.Colors.WHITE), blur=ft.Blur(18, 18, ft.BlurTileMode.CLAMP), border=ft.Border.all(1.5, ft.Colors.with_opacity(0.7, ft.Colors.WHITE)), shadow=ft.BoxShadow(spread_radius=1, blur_radius=20, color=ft.Colors.with_opacity(0.15, ft.Colors.BLACK)), content=ft.Column([ft.Text("Всего дней без алкоголя:", size=15, weight=ft.FontWeight.W_600, color=ft.Colors.BLUE_GREY_900), total_sober_text, ft.Button("Сегодня не пила (0)", icon=ft.Icons.CHECK_CIRCLE, bgcolor=ft.Colors.with_opacity(0.9, ft.Colors.GREEN_600), color=ft.Colors.WHITE, on_click=mark_today_sober), ft.Divider(height=10, color=ft.Colors.with_opacity(0.4, ft.Colors.WHITE)), nav_row, calendar_grid], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=6))
+    glass_card = ft.Container(padding=12, border_radius=22, bgcolor=ft.Colors.with_opacity(0.62, ft.Colors.WHITE), border=ft.Border.all(1.5, ft.Colors.WHITE), content=ft.Column([ft.Text("Всего дней без алкоголя:", size=15, weight=ft.FontWeight.W_600, color=ft.Colors.BLUE_GREY_900), total_sober_text, ft.Button("Сегодня не пила (0)", icon=ft.Icons.CHECK_CIRCLE, bgcolor=ft.Colors.GREEN_600, color=ft.Colors.WHITE, on_click=mark_today_sober), ft.Divider(height=10, color=ft.Colors.with_opacity(0.5, ft.Colors.WHITE)), nav_row, calendar_grid], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=6))
     main_content = ft.Container(padding=10, expand=True, content=ft.Column([top_bar, glass_card], horizontal_alignment=ft.CrossAxisAlignment.CENTER, scroll=ft.ScrollMode.AUTO))
     img_file = [f for f in os.listdir(BASE_DIR) if f.startswith("bg")][0]
-    with open(os.path.join(BASE_DIR, img_file), "rb") as img_f:
-        b64_str = base64.b64encode(img_f.read()).decode("utf-8")
-    winter_bg = ft.Container(expand=True, image=ft.DecorationImage(src=f"data:image/png;base64,{b64_str}", fit=ft.BoxFit.COVER))
+    winter_bg = ft.Container(expand=True, image=ft.DecorationImage(src=f"/{img_file}", fit=ft.BoxFit.COVER))
     page.add(ft.Stack([winter_bg, snow_layer, main_content], expand=True))
     update_ui()
     page.run_task(animate_snow)
-ft.run(main, view=ft.AppView.WEB_BROWSER, port=int(os.environ.get("PORT", 8550)), host="0.0.0.0")
+ft.run(main, view=ft.AppView.WEB_BROWSER, port=int(os.environ.get("PORT", 8550)), host="0.0.0.0", assets_dir=BASE_DIR)
+
