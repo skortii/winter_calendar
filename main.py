@@ -1,9 +1,7 @@
-import asyncio
 import base64
 import calendar
 import json
 import os
-import random
 from datetime import datetime
 
 import flet as ft
@@ -376,39 +374,6 @@ def main(page: ft.Page):
             current_month, current_year = 1, current_year + 1
         update_ui()
 
-    # Fewer flakes and a slower refresh reduce CPU/network updates while keeping the effect.
-    snowflakes = []
-    snow_layer = ft.Stack(expand=True)
-    for _ in range(24):
-        flake = ft.Text(
-            random.choice(["❄", "❅", "❆", "•"]),
-            size=random.randint(10, 20),
-            color=ft.Colors.with_opacity(random.uniform(0.60, 0.90), ft.Colors.WHITE),
-            left=random.randint(0, 1100),
-            top=random.randint(-50, 850),
-        )
-        snowflakes.append({
-            "control": flake,
-            "speed": random.uniform(1.0, 2.7),
-            "drift": random.uniform(-0.45, 0.45),
-        })
-        snow_layer.controls.append(flake)
-
-    async def animate_snow():
-        while True:
-            for item in snowflakes:
-                flake = item["control"]
-                flake.top += item["speed"]
-                flake.left += item["drift"]
-                if flake.top > 950:
-                    flake.top = -20
-                    flake.left = random.randint(0, 1100)
-            try:
-                snow_layer.update()
-            except Exception:
-                break
-            await asyncio.sleep(0.07)
-
     def make_glass_container(content, padding=12, radius=18):
         return ft.Container(
             content=content,
@@ -519,16 +484,13 @@ def main(page: ft.Page):
     else:
         winter_bg = ft.Container(expand=True, bgcolor=ft.Colors.BLUE_GREY_100)
 
-    page.add(ft.Stack([winter_bg, snow_layer, main_content], expand=True))
+    page.add(ft.Stack([winter_bg, main_content], expand=True))
     update_ui()
-    page.run_task(animate_snow)
 
-
-is_hosted = "PORT" in os.environ
 
 ft.run(
     main,
     view=ft.AppView.WEB_BROWSER,
     port=int(os.environ.get("PORT", 8550)),
-    host="0.0.0.0" if is_hosted else "127.0.0.1"
+    host="0.0.0.0",
 )
